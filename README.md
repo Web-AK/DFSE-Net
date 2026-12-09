@@ -44,7 +44,14 @@ appropriate command.
 Install the additional dependencies:
 
 ``` bash
-pip install numpy einops pytorch-wavelets thop
+conda create -n PAL python=3.8 
+conda activate PAL 
+pip install torch==1.13.1+cu116 torchvision==0.14.1+cu116 torchaudio==0.13.1 --extra-index-url https://download.pytorch.org/whl/cu116
+pip install segmentation_models_pytorch -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install PyWavelets -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install scikit-image -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install albumentations==1.3.0 -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install scikit-learn matplotlib thop h5py SimpleITK scikit-image medpy yacs torchinfo
 ```
 
 ### 2. Project Structure
@@ -52,10 +59,7 @@ pip install numpy einops pytorch-wavelets thop
 Place the three model files in the same project directory:
 
 ``` text
-DFSE-Net/
-├── DFEM.py       # Dynamic Feature Enhancement Module
-├── FGSEF.py      # Frequency-Guided Sparse Expert Fusion
-└── DFSENet.py    # Complete DFSE-Net architecture
+model/DFSE/
 ```
 
 ### 3. Run the Model
@@ -64,45 +68,24 @@ The following example creates the model and performs a forward pass with
 a batch of input images:
 
 ``` python
-import torch
-from DFSENet import DFSENet
-
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-model = DFSENet(
-    num_experts=4,
-    top_k=2
-).to(device)
-
-images = torch.randn(1, 3, 256, 256).to(device)
-
-model.eval()
-with torch.no_grad():
-    logits = model(images)
-    probabilities = torch.sigmoid(logits)
-
-print("Logits shape:", logits.shape)
-print("Probability map shape:", probabilities.shape)
+python train_model.py
+python test_model.py
+python cal_mIoU_and_nIoU.py
+python cal_PD_and_Fa.py
 ```
-
-The model returns segmentation logits. Apply `sigmoid` to obtain the
-target probability map.
 
 ### 4. Training Configuration
 
-The following settings are reported in the DFSE-Net paper and can be
-used as a reference when implementing the training pipeline:
+The following training settings are adopted in our experiments:
 
-  Setting                          Value
-  ----------------------- --------------
-  Epochs                            1000
-  Optimizer                        AdamW
-  Batch size                          16
-  Initial learning rate             1e-3
-  Weight decay                      1e-2
-  Random seed                         42
-  Loss function             SoftIoU loss
+| Setting | Value |
+|:---|:---:|
+| Epochs | 1000 |
+| Optimizer | AdamW |
+| Batch size | 16 |
+| Initial learning rate | 1e-3 |
+| Weight decay | 1e-2 |
+| Random seed | 42 |
+| Loss function | SoftIoU loss |
 
-The provided files define the model architecture. A dataset loader and
-training, testing, and evaluation scripts should be connected to your
-own experimental pipeline.
+The model is trained independently on each dataset using the official training and testing splits.
